@@ -1,0 +1,9 @@
+LIBRARY gamehub_l4d2_runtime
+EXPORTS
+    gh_l4d2_init
+    gh_l4d2_shutdown
+    gh_l4d2_on_device_created
+    gh_l4d2_on_end_scene
+    gh_l4d2_on_present
+    gh_l4d2_on_reset
+    gh_l4d2_on_after_reset

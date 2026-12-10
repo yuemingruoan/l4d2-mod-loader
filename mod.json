@@ -1,0 +1,219 @@
+{
+  "schema_version": 1,
+  "package_id": "com.gamehub.l4d2.loader",
+  "kind": "loader",
+  "version": "1.0.0",
+  "name": "Left 4 Dead 2 GameHub Mod Loader",
+  "description": "Clean-room GameHub D3D9 post-processing shader engine, native x86 gh_mod_api.h plugin runtime, Source gameinfo.txt VFS asset mounting, VScript bootstrap, and ConVar config loader for Left 4 Dead 2 (steam:550).",
+  "authors": ["GameHub"],
+  "game": {
+    "id": "steam:550"
+  },
+  "environment": {
+    "game_os": ["windows"],
+    "arches": ["x86", "x64"]
+  },
+  "sdk_api_version": 1,
+  "permissions": [
+    "info.game",
+    "info.mods",
+    "fs.session",
+    "fs.read.mods",
+    "fs.read.game",
+    "vfs.overlay",
+    "vfs.writeback",
+    "launch.modify"
+  ],
+  "options": {
+    "enable_loader_log": {
+      "type": "bool",
+      "label": "Write gamehub_l4d2_loader.log diagnostics",
+      "default": true
+    },
+    "enable_shaders": {
+      "type": "bool",
+      "label": "Enable GameHub D3D9 post-processing shaders (F10 live toggle)",
+      "default": true
+    },
+    "enable_insecure": {
+      "type": "bool",
+      "label": "Launch with -insecure for offline/local mods",
+      "default": true
+    },
+    "skip_intro": {
+      "type": "bool",
+      "label": "Skip Valve intro movie (-novid)",
+      "default": true
+    }
+  },
+  "provides": {
+    "gamehub.plugin": {
+      "version": "1.0.0",
+      "payload_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "required": ["entry"],
+        "properties": {
+          "entry": { "type": "string", "format": "package-path" },
+          "dir": { "type": "string", "format": "package-path" },
+          "kind": { "enum": ["native", "managed", "script"] },
+          "enabled_by_default": { "type": "boolean" },
+          "config_file": { "type": "string", "minLength": 1 }
+        },
+        "additionalProperties": false
+      },
+      "result_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "required": ["registered"],
+        "properties": {
+          "registered": { "type": "boolean" },
+          "runtime_path": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "gamehub.assets": {
+      "version": "1.0.0",
+      "payload_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "required": ["dir"],
+        "properties": {
+          "dir": { "type": "string", "format": "package-path" },
+          "mount": { "type": "string", "minLength": 1 },
+          "include": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "exclude": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "gamehub.writeback": {
+      "version": "1.0.0",
+      "payload_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "required": ["path"],
+        "properties": {
+          "path": { "type": "string", "minLength": 1 },
+          "root": {
+            "enum": [
+              "game_dir",
+              "documents",
+              "app_data_local",
+              "app_data_roaming",
+              "user_profile"
+            ]
+          },
+          "subtree": { "type": "boolean" },
+          "persist": { "type": "boolean" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "gamehub.config": {
+      "version": "1.0.0",
+      "payload_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "required": ["entries"],
+        "properties": {
+          "section": { "type": "string", "minLength": 1 },
+          "entries": {
+            "type": "object",
+            "additionalProperties": {
+              "type": ["string", "number", "boolean"]
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "gamehub.shader": {
+      "version": "1.0.0",
+      "payload_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "shaders_dir": { "type": "string", "format": "package-path" },
+          "textures_dir": { "type": "string", "format": "package-path" },
+          "preset": { "type": "string", "format": "package-path" },
+          "techniques": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "uniforms": {
+            "type": "object",
+            "additionalProperties": {
+              "type": ["number", "boolean", "string", "array"]
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "gamehub.memory_patch": {
+      "version": "1.0.0",
+      "payload_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "required": ["id", "module", "locator", "replace"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "module": { "type": "string", "minLength": 1 },
+          "arch": { "enum": ["any", "x86", "x64", "arm64"] },
+          "locator": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": ["rva"],
+                "properties": { "rva": { "type": "integer" } },
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "required": ["pattern"],
+                "properties": {
+                  "pattern": { "type": "string", "minLength": 2 },
+                  "offset": { "type": "integer" }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "required": ["export"],
+                "properties": {
+                  "export": { "type": "string", "minLength": 1 },
+                  "offset": { "type": "integer" }
+                },
+                "additionalProperties": false
+              }
+            ]
+          },
+          "expected": { "type": "string" },
+          "replace": { "type": "string", "minLength": 2 },
+          "fail_on_mismatch": { "type": "boolean" }
+        },
+        "additionalProperties": false
+      },
+      "result_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "required": ["queued"],
+        "properties": {
+          "queued": { "type": "integer" }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "scripts": {
+    "entry": "scripts/main.js"
+  }
+}
