@@ -5,7 +5,7 @@
   "version": "1.0.0",
   "name": "Left 4 Dead 2 GameHub Mod Loader",
   "description": "Clean-room GameHub D3D9 post-processing shader engine, native x86 gh_mod_api.h plugin runtime, Source gameinfo.txt VFS asset mounting, VScript bootstrap, and ConVar config loader for Left 4 Dead 2 (steam:550).",
-  "authors": ["GameHub"],
+  "authors": ["时雨"],
   "game": {
     "id": "steam:550"
   },
